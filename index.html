@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiLab — Interactive Mini Compiler (DFA • CFG • PDA)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Navbar -->
+  <nav class="navbar">
+    <div class="brand">
+      <div class="logo-mark">&lt;/&gt;</div>
+      <div>
+        <div class="brand-title">LexiLab <span class="badge-ps">PS02</span></div>
+        <div class="brand-tagline">Write. Analyze. Understand. Compile.</div>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <button class="nav-btn active" data-view="ideView">Compiler IDE</button>
+      <button class="nav-btn" data-view="challengeView">Compiler Challenge Mode</button>
+      <button class="nav-btn" id="openDocsBtn">Documentation &amp; Grammar</button>
+      <button class="nav-btn" id="openAboutBtn">About</button>
+      <button class="btn-export" id="exportBtn">Download Report</button>
+    </div>
+  </nav>
+
+  <!-- MAIN IDE VIEW -->
+  <main id="ideView" class="dashboard">
+    <!-- ROW 1: Smart Editor | Pipeline & Controlled DFA | Token Table & Error Doctor -->
+    <div class="top-grid">
+      <!-- LEFT PANEL: Smart Code Editor -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Smart Code Editor</h2>
+          <select id="sampleSelect" title="Select sample program">
+            <option value="passFail">Sample 1: Conditional (PASS / FAIL)</option>
+            <option value="nestedLoops">Sample 2: Nested Loops &amp; Arithmetic</option>
+            <option value="functions">Sample 3: Functions &amp; Return</option>
+            <option value="lexBug">Bug Demo: Lexical Error (@ symbol)</option>
+            <option value="synBug">Bug Demo: Missing Semicolon (;)</option>
+          </select>
+        </div>
+
+        <div class="editor-container">
+          <div id="lineNumbers" class="line-gutter">1</div>
+          <div class="code-stack">
+            <pre id="highlightLayer" aria-hidden="true"></pre>
+            <textarea id="codeEditor" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+        </div>
+
+        <div class="editor-footer">
+          <span id="complexityBadge" class="chip">Complexity: 1 • 1 Line</span>
+          <label class="live-toggle">
+            <input type="checkbox" id="liveCompileChk" checked /> Live Auto-Compile
+          </label>
+          <span id="cursorPos" class="chip">Ln 1, Col 1</span>
+        </div>
+      </section>
+
+      <!-- CENTER PANEL: Analyze Action, Pipeline & Controlled DFA Visualizer -->
+      <section class="panel">
+        <div class="analyze-hero">
+          <button id="analyzeBtn" class="btn-analyze">&#9654; ANALYZE CODE</button>
+          <div class="kpi-strip">
+            <div class="kpi"><strong id="kpiTokens">0</strong><span>DFA Tokens</span></div>
+            <div class="kpi"><strong id="kpiErrors">0</strong><span>Errors</span></div>
+            <div class="kpi"><strong id="kpiScore">0%</strong><span>Syntax Checks</span></div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Compiler Pipeline -->
+        <div class="sub-card">
+          <div class="sub-head">
+            <h3>Step-by-Step Compiler Pipeline</h3>
+            <span id="pipelineStatus" class="status-pill neutral">Ready</span>
+          </div>
+          <div class="pipeline-track">
+            <button class="stage-step active" data-stage="0">1. Source</button>
+            <span class="arrow">&rarr;</span>
+            <button class="stage-step" data-stage="1">2. Lexical</button>
+            <span class="arrow">&rarr;</span>
+            <button class="stage-step" data-stage="2">3. Syntax</button>
+            <span class="arrow">&rarr;</span>
+            <button class="stage-step" data-stage="3">4. Parse Tree</button>
+          </div>
+          <div id="stageExplain" class="stage-box">
+            Edit code or click <strong>ANALYZE CODE</strong> to trace every compilation stage.
+          </div>
+        </div>
+
+        <!-- Controlled DFA State Transition Visualization -->
+        <div class="sub-card">
+          <div class="sub-head">
+            <h3>Lexical DFA Visualization (Type-3)</h3>
+            <div class="mini-controls">
+              <button id="dfaStepBtn" class="mini-btn">Step</button>
+              <button id="dfaPlayBtn" class="mini-btn">&#9654; Play DFA</button>
+              <button id="dfaStopBtn" class="mini-btn" style="border-color:#ef5350;color:#fca5a5;">&#9632; Stop</button>
+              <button id="dfaResetBtn" class="mini-btn">Reset</button>
+            </div>
+          </div>
+          <div id="dfaTape" class="dfa-tape"></div>
+          <svg id="dfaSvg" viewBox="0 0 540 195"></svg>
+          <div class="dfa-readout">
+            <span>Input: <strong id="dfaChar">-</strong></span>
+            <span>State: <strong id="dfaState">q0</strong></span>
+            <span>Buffer: <strong id="dfaBuf">""</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Error Doctor & Live Token Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>3. Tokens &amp; Error Doctor</h2>
+          <span id="syntaxBadge" class="status-pill neutral">Awaiting Run</span>
+        </div>
+
+        <div id="errorDoctor" class="doctor-card ok">
+          <div class="doc-title">&#10003; Error Doctor: Valid Program</div>
+          <p class="doc-desc">All lexical tokens and CFG productions passed verification.</p>
+        </div>
+
+        <div class="token-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Token</th>
+                <th>Type</th>
+                <th>Line</th>
+              </tr>
+            </thead>
+            <tbody id="tokenTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ROW 2: 3D PDA Stack Tower + Formal CFG & Leftmost Derivation -->
+    <div class="mid-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>4. Pushdown Automaton (PDA) Stack Simulator</h2>
+            <span class="sub-text">Tracks balanced braces <code>{ }</code> and parentheses <code>( )</code> via LIFO Stack &Gamma;</span>
+          </div>
+          <div class="mini-controls">
+            <button id="pdaPrevBtn" class="mini-btn">&larr; Prev</button>
+            <span id="pdaStepCounter" class="step-tag">0 / 0</span>
+            <button id="pdaNextBtn" class="mini-btn">Next &rarr;</button>
+            <button id="pdaAutoBtn" class="mini-btn">Animate Stack</button>
+          </div>
+        </div>
+
+        <div class="pda-visual-box">
+          <div class="pda-stack-col">
+            <div class="stack-header">
+              <span>LIFO STACK (&Gamma;)</span>
+              <span class="stack-cap">OPEN TOP</span>
+            </div>
+            <div class="stack-well">
+              <div id="pdaStackVisual" class="stack-tower"></div>
+            </div>
+            <div class="stack-legend">
+              <span class="leg z0">Z0 Base</span>
+              <span class="leg brace">{ } Block</span>
+              <span class="leg paren">( ) Expr</span>
+            </div>
+          </div>
+
+          <div class="pda-detail-col">
+            <div class="pda-transition-card">
+              <div class="lbl">Active Transition &delta;(q, a, X) &rarr; (p, &gamma;)</div>
+              <div id="pdaActiveRule" class="rule-highlight">Waiting for compilation...</div>
+            </div>
+            <ol id="pdaLog" class="log-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>5. Context-Free Grammar &amp; Derivation</h2>
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="derivTab">Leftmost Derivation</button>
+            <button class="tab-btn" data-tab="cfgTab">CFG Rules (G)</button>
+            <button class="tab-btn" data-tab="theoryTab">Chomsky Mapping</button>
+          </div>
+        </div>
+
+        <div id="derivTab" class="tab-content active">
+          <ol id="derivationList" class="log-list tall"></ol>
+        </div>
+
+        <div id="cfgTab" class="tab-content">
+          <pre class="cfg-pre">S &rarr; PROGRAM
+PROGRAM     &rarr; Statement*
+Statement   &rarr; Declaration | Assignment | Conditional | WhileLoop | FunctionDecl | PrintStmt | ReturnStmt
+Declaration &rarr; ('int' | 'float' | 'string') ID '=' Expr ';'
+Assignment  &rarr; ID '=' Expr ';'
+Conditional &rarr; 'if' '(' Expr ')' Block ('else' Block)?
+WhileLoop   &rarr; 'while' '(' Expr ')' Block
+FunctionDecl&rarr; 'func' ID '(' Params? ')' Block
+PrintStmt   &rarr; 'print' '(' Expr ')' ';'
+ReturnStmt  &rarr; 'return' Expr ';'
+Block       &rarr; '{' Statement* '}'
+Expr        &rarr; Term (('+' | '-' | '&gt;' | '&lt;' | '==' | '!=' | '&gt;=' | '&lt;=') Term)*
+Term        &rarr; Factor (('*' | '/') Factor)*
+Factor      &rarr; NUM | STR | ID | ID '(' Args? ')' | '(' Expr ')'</pre>
+        </div>
+
+        <div id="theoryTab" class="tab-content">
+          <div class="theory-grid">
+            <div class="theory-item">
+              <h4>Type-3: Regular Language (DFA Lexer)</h4>
+              <p>Keywords, identifiers <code>[a-zA-Z_][a-zA-Z0-9_]*</code>, and numbers <code>[0-9]+</code> require zero auxiliary stack memory and are recognized in O(n) by our 5-state DFA.</p>
+            </div>
+            <div class="theory-item">
+              <h4>Type-2: Context-Free Language (PDA + CFG Parser)</h4>
+              <p>Nested <code>while</code> loops, <code>if/else</code> blocks, and balanced delimiters (a^n b^n) exceed regular language limits and require a Pushdown Automaton stack &Gamma;.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ROW 3: Interactive Parse Tree Visualizer -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>6. Interactive Derivation Parse Tree</h2>
+          <span id="treeBreadcrumb" class="sub-text">Click any node in the tree to inspect its grammar rule</span>
+        </div>
+        <div class="mini-controls">
+          <button id="zoomOutBtn" class="mini-btn">-</button>
+          <button id="zoomResetBtn" class="mini-btn">100%</button>
+          <button id="zoomInBtn" class="mini-btn">+</button>
+        </div>
+      </div>
+
+      <div class="tree-canvas-wrap">
+        <svg id="parseTreeSvg" width="1200" height="390"></svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- COMPILER CHALLENGE MODE VIEW -->
+  <section id="challengeView" class="challenge-container hidden">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Compiler Challenge Mode — Spot the Bug!</h2>
+          <p class="sub-text">Diagnose the lexical or syntax error in the snippet below before revealing the Error Doctor solution.</p>
+        </div>
+        <select id="challengeSelect">
+          <option value="0">Challenge 1: Missing Delimiter</option>
+          <option value="1">Challenge 2: Invalid Identifier Token</option>
+          <option value="2">Challenge 3: Unbalanced Loop Block</option>
+        </select>
+      </div>
+
+      <pre id="challengeCode" class="challenge-code"></pre>
+      <div id="challengeOptions" class="options-grid"></div>
+      <div id="challengeFeedback" class="doctor-card hidden"></div>
+    </div>
+  </section>
+
+  <!-- MODAL FOR DOCUMENTATION / ABOUT -->
+  <div id="infoModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="panel-header">
+        <h2 id="modalTitle">Documentation</h2>
+        <button id="closeModalBtn" class="mini-btn">&#10005; Close</button>
+      </div>
+      <div id="modalBody" class="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
